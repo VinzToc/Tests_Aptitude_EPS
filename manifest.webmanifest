@@ -1,7 +1,7 @@
 {
  "name": "TestAptPhys – Tests d'aptitude physique",
  "short_name": "TestAptPhys",
- "description": "Luc Léger, saut sans élan, vitesse 50 m (seconde) ou 30 m (sixième) – Mes Apps EPS",
+ "description": "Luc Léger, saut sans élan, vitesse 50 m (seconde) ou 30 m (sixième) – MesAppsEPS Prof",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

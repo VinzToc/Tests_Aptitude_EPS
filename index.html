@@ -22,9 +22,9 @@
 <section id="v-home" class="view act">
  <div class="card">
   <h2>👥 Élèves <span class="tag" id="stuInfo"></span></h2>
-  <div class="row"><button class="btn b" id="btnFetch">📥 Récupérer la liste depuis Mes Apps EPS</button><button class="btn g" id="btnPronote">📂 Importer une liste Pronote (.csv)</button></div>
+  <div class="row"><button class="btn b" id="btnFetch">📥 Récupérer la liste depuis MesAppsEPS Prof</button><button class="btn g" id="btnPronote">📂 Importer une liste Pronote (.csv)</button></div>
   <input id="proIn" type="file" accept=".csv,text/csv,.xlsx" multiple hidden>
-  <p class="hint">Sans le portail Mes Apps EPS : importez directement l'export Pronote de vos classes (.csv, plusieurs fichiers à la fois si besoin). Le sexe est repris pour les barèmes ; un nouvel import met les élèves à jour sans créer de doublons.</p>
+  <p class="hint">Sans le portail MesAppsEPS Prof : importez directement l'export Pronote de vos classes (.csv, plusieurs fichiers à la fois si besoin). Le sexe est repris pour les barèmes ; un nouvel import met les élèves à jour sans créer de doublons.</p>
   <div id="msg" class="msg"></div>
  </div>
 
@@ -61,7 +61,7 @@
   <label class="scope">Pour <select id="expScope"></select></label>
   <div class="iobtns">
    <button class="btn g" id="btnImp">📂 Importer un fichier de sauvegarde</button>
-   <button class="btn ok" id="savePortal">💾 Enregistrer dans Mes Apps EPS (avec statistiques)</button>
+   <button class="btn ok" id="savePortal">💾 Enregistrer dans MesAppsEPS Prof (avec statistiques)</button>
    <button class="btn b" id="expOff">🏛 Exporter au format plateforme officielle</button>
   </div>
   <input id="impIn" type="file" accept=".xlsx,.csv,text/csv" hidden>
@@ -71,7 +71,7 @@
     <select id="setPalier"><option value="cur">Palier en cours (recommandé)</option><option value="done">Dernier palier terminé (en cours − 1)</option></select></label>
   </details>
   <div class="row danger"><button class="btn r" id="btnWipe">🗑 Supprimer les données de l'application</button></div>
-  <p class="rgpd">🔒 Les données restent <b>uniquement sur cet appareil</b> (stockage local du navigateur) et sont partagées avec Mes Apps EPS.</p>
+  <p class="rgpd">🔒 Les données restent <b>uniquement sur cet appareil</b> (stockage local du navigateur) et sont partagées avec MesAppsEPS Prof.</p>
  </div>
 </section>
 

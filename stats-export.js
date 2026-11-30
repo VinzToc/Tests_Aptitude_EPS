@@ -142,7 +142,7 @@ function build(rows,opt={}){
  DO.cfAdd(`A2:${L(C.rem)}${last}`,`$${L(C.stat)}2="Absent"`,dxG);
  [[C.pal,C.lpal],[C.vma,C.lvma],[C.vit,C.lvit],[C.sau,C.lsau]].forEach(([v,l])=>{
   [['À besoins',dxR],['Fragile',dxJ],['Satisfaisant',dxV]].forEach(([t,d])=>DO.cfAdd(rngCF(v,l),`$${L(l)}2="${t}"`,d))});
- DO.set(last+1,0,{v:`${six?'Sixième : barème commun aux filles et aux garçons (le sexe est indicatif).':'Sexe (en bleu) : non fourni par Pronote dans Mes Apps EPS, saisi dans l’application ; modifiable ici, les niveaux se recalculent.'} Absent = élève non coché présent. « Retenu » = dernière séance de l'élève (utilisée pour les statistiques).`,s:S.note});
+ DO.set(last+1,0,{v:`${six?'Sixième : barème commun aux filles et aux garçons (le sexe est indicatif).':'Sexe (en bleu) : non fourni par Pronote dans MesAppsEPS Prof, saisi dans l’application ; modifiable ici, les niveaux se recalculent.'} Absent = élève non coché présent. « Retenu » = dernière séance de l'élève (utilisée pour les statistiques).`,s:S.note});
 
  /* ───────── feuille Barèmes ───────── */
  BA.set(0,0,{v:`Barèmes DEPP – ${nivLab} (groupes de maîtrise officiels)`,s:S.title});

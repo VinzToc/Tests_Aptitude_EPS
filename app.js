@@ -86,7 +86,7 @@ function renderHome(){
  renderRoster();renderTestStatus();
  $('#expScope').innerHTML=['2','6'].filter(n=>cl.some(c=>nivOf(c)===n)).map(n=>`<option value="niv:${n}" ${n===NV()?'selected':''}>Toutes les classes de ${TA.NIV[n].lab.toLowerCase()}</option>`).join('')
   +cl.map(c=>`<option value="cl:${esc(c)}">Classe ${esc(c)}</option>`).join('');
- if(!STU.length&&!$('#msg').textContent)msg("Aucun élève : cliquez sur « Récupérer la liste depuis Mes Apps EPS ».",false)}
+ if(!STU.length&&!$('#msg').textContent)msg("Aucun élève : cliquez sur « Récupérer la liste depuis MesAppsEPS Prof ».",false)}
 /* textes dépendant du niveau de la classe courante (50 m en seconde, 30 m en sixième) */
 function applyNiv(){const n=NV(),d=dist(n),I=TA.NIV[n],man=SET.niv[SET.classe];
  document.body.classList.toggle('n6',n==='6');
@@ -125,9 +125,9 @@ $('#allOn').onclick=async()=>{await Promise.all(roster().map(e=>patch(e,{[K.pres
 $('#allOff').onclick=async()=>{await Promise.all(roster().filter(e=>lig(e)).map(e=>patch(e,{[K.pres]:'Non'})));renderRoster();renderTestStatus()};
 
 /* import / récupération */
-$('#btnFetch').onclick=async()=>{await load();if(STU.length){renderHome();{const ns=STU.filter(e=>sexOf(e)).length;msg(`✅ ${STU.length} élèves récupérés depuis Mes Apps EPS (${classes().length} classes). Sexe reconnu pour ${ns} élève(s)`+(ns<STU.length?' – pour les autres, réimportez le CSV Pronote dans Mes Apps EPS (ou touchez ♀/♂ dans la liste).':'.'))}}else msg("Aucun élève dans Mes Apps EPS sur cet appareil : ouvrez d'abord Mes Apps EPS, ou utilisez « Importer un fichier de sauvegarde » en bas de page.",false)};
+$('#btnFetch').onclick=async()=>{await load();if(STU.length){renderHome();{const ns=STU.filter(e=>sexOf(e)).length;msg(`✅ ${STU.length} élèves récupérés depuis MesAppsEPS Prof (${classes().length} classes). Sexe reconnu pour ${ns} élève(s)`+(ns<STU.length?' – pour les autres, réimportez le CSV Pronote dans MesAppsEPS Prof (ou touchez ♀/♂ dans la liste).':'.'))}}else msg("Aucun élève dans MesAppsEPS Prof sur cet appareil : ouvrez d'abord MesAppsEPS Prof, ou utilisez « Importer un fichier de sauvegarde » en bas de page.",false)};
 async function decodeText(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
-/* Le sexe n'est pas conservé par Mes Apps EPS : on le lit dans la colonne « Sexe » de l'export Pronote */
+/* Le sexe n'est pas conservé par MesAppsEPS Prof : on le lit dans la colonne « Sexe » de l'export Pronote */
 async function importSexe(f){
  const{rows}=EPS.parseCSV(await decodeText(f));const hi=rows.findIndex(r=>r.map(EPS.norm).includes('sexe'));
  if(hi<0)throw new Error("Colonne « Sexe » introuvable dans ce fichier.");
@@ -142,12 +142,12 @@ async function importSexe(f){
   const id=EPS.norm(nom)+'_'+EPS.norm(pre)+'_'+EPS.norm(iB>=0?r[iB]:'');const e=byId.get(id),sx=TA.normSex(r[iS]);
   if(!nom&&!pre)continue;if(!e){none++;continue}if(sx){await setSexe(e,sx);ok++}}
  return{ok,none}}
-/* import unique : export de la plateforme officielle, sauvegarde Mes Apps EPS (.xlsx) ou liste Pronote (.csv) — le format est reconnu automatiquement */
+/* import unique : export de la plateforme officielle, sauvegarde MesAppsEPS Prof (.xlsx) ou liste Pronote (.csv) — le format est reconnu automatiquement */
 $('#btnImp').onclick=()=>$('#impIn').click();
 $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const out=$('#saveMsg');
  const say=(t,ok)=>{out.className='msg '+(ok===false?'ko':'ok');out.textContent=t};
  try{const buf=await f.arrayBuffer();let off=null;if(!/\.csv$/i.test(f.name))off=await OFF.parse(buf).catch(()=>null);
-  if(off){if(!STU.length)await load();if(!STU.length)throw new Error("Récupérez d'abord la liste des élèves depuis Mes Apps EPS (bouton en haut de page).");
+  if(off){if(!STU.length)await load();if(!STU.length)throw new Error("Récupérez d'abord la liste des élèves depuis MesAppsEPS Prof (bouton en haut de page).");
    const r=await importOfficial(off);if(r.date)SET.date=r.date;renderHome();
    let t=`✅ Export de la plateforme importé (mise à jour du ${frDate(r.date)}) : ${r.ok} élève(s) avec résultats, ${r.abs} absent(s)`+(r.skipped?`, ${r.skipped} sans restitution`:'')+'.';
    if(!r.hasPerf)t+=' ⚠ Pas de feuille « _perf » : seuls les niveaux ont été repris (pas les performances).';
@@ -156,7 +156,7 @@ $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if
   else{const r=await EPS.importFile(f);await load();let t=`✅ Fichier importé : ${r.add??0} élève(s) ajouté(s), ${r.upd??0} mis à jour.`;
    if(/\.csv$/i.test(f.name)){try{const s=await importSexe(f);await load();t+=` Sexe renseigné pour ${s.ok} élève(s).`}catch(e){}}
    $('#msg').textContent='';renderHome();say(t)}}catch(e){say('❌ '+e.message,false)}};
-/* import direct d'une ou plusieurs listes Pronote (.csv) : utilisation sans le portail Mes Apps EPS */
+/* import direct d'une ou plusieurs listes Pronote (.csv) : utilisation sans le portail MesAppsEPS Prof */
 $('#btnPronote').onclick=()=>$('#proIn').click();
 $('#proIn').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;let add=0,upd=0,sx=0;const err=[];
  for(const f of fs){try{const r=await EPS.importFile(f);add+=r.add??0;upd+=r.upd??0;await load();if(/\.csv$/i.test(f.name)){try{sx+=(await importSexe(f)).ok}catch(e){}}}catch(e){err.push(f.name+' : '+e.message)}}
@@ -277,14 +277,14 @@ function buildRows(si){
 async function exportStats(scope){
  const si=scopeInfo(scope),rows=buildRows(si);if(!rows.length){toast('Aucun résultat enregistré à exporter.');return}
  download(XS.build(rows,{date:frDate(isoToday()),niv:si.niv,seuils:SET.seuils}),`Statistiques_tests_aptitude_${si.label}_${isoToday()}.xlsx`);toast('📊 Statistiques exportées')}
-/* « Enregistrer dans Mes Apps EPS » : réécrit toutes les saisies dans la base partagée (feuille « testaptphys ») puis télécharge le classeur de statistiques */
+/* « Enregistrer dans MesAppsEPS Prof » : réécrit toutes les saisies dans la base partagée (feuille « testaptphys ») puis télécharge le classeur de statistiques */
 async function saveToPortal(){
  const o=$('#saveMsg');
  try{await load();const ps=STU.filter(e=>lignes(e).length);
   for(const e of ps)await EPS.setExt(APP,e.id,{lignes:lignes(e)});
   if(!ps.length){o.className='msg ko';o.textContent='Aucune saisie à enregistrer pour le moment.';return}
   await exportStats($('#expScope').value);
-  o.className='msg ok';o.textContent=`✅ ${ps.length} élève(s) enregistré(s) dans Mes Apps EPS (feuille « ${APP} ») et classeur de statistiques téléchargé.`}
+  o.className='msg ok';o.textContent=`✅ ${ps.length} élève(s) enregistré(s) dans MesAppsEPS Prof (feuille « ${APP} ») et classeur de statistiques téléchargé.`}
  catch(e){o.className='msg ko';o.textContent='❌ '+e.message}}
 /* ───────── tests complémentaires de sixième ───────── */
 const CS={test:'equi',tm:{},iv:null,count:{t0:0,iv:null}};
