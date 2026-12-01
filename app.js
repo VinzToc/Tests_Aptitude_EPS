@@ -147,9 +147,12 @@ $('#btnImp').onclick=()=>$('#impIn').click();
 $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;const out=$('#saveMsg');
  const say=(t,ok)=>{out.className='msg '+(ok===false?'ko':'ok');out.textContent=t};
  try{const buf=await f.arrayBuffer();let off=null;if(!/\.csv$/i.test(f.name))off=await OFF.parse(buf).catch(()=>null);
-  if(off){if(!STU.length)await load();if(!STU.length)throw new Error("Récupérez d'abord la liste des élèves depuis MesAppsEPS Prof (bouton en haut de page).");
-   const r=await importOfficial(off);if(r.date)SET.date=r.date;renderHome();
-   let t=`✅ Export de la plateforme importé (mise à jour du ${frDate(r.date)}) : ${r.ok} élève(s) avec résultats, ${r.abs} absent(s)`+(r.skipped?`, ${r.skipped} sans restitution`:'')+'.';
+  if(off){if(!STU.length)await load();
+   /* sans liste d'élèves (utilisation hors portail) : les élèves sont créés d'après le fichier de la plateforme */
+   const libre=!STU.length;let r=await importOfficial(off,libre);
+   if(!libre&&r.none.length&&confirm(`${r.none.length} élève(s) du fichier ne figurent pas dans la liste (ex. ${r.none.slice(0,3).join(', ')}).\n\nLes ajouter à l'application et importer leurs résultats ?\n\nOK = les ajouter · Annuler = les ignorer`))r=await importOfficial(off,true);
+   if(r.date)SET.date=r.date;renderHome();
+   let t=`✅ Export de la plateforme importé (mise à jour du ${frDate(r.date)}) : ${r.ok} élève(s) avec résultats, ${r.abs} absent(s)`+(r.crees?`, ${r.crees} élève(s) créé(s) d'après le fichier`:'')+(r.skipped?`, ${r.skipped} sans restitution`:'')+'.';
    if(!r.hasPerf)t+=' ⚠ Pas de feuille « _perf » : seuls les niveaux ont été repris (pas les performances).';
    if(r.none.length)t+=` ⚠ ${r.none.length} ligne(s) sans correspondance dans la liste : ${r.none.slice(0,6).join(', ')}${r.none.length>6?'…':''}.`;
    $('#msg').textContent='';say(t,!r.none.length)}
@@ -337,8 +340,17 @@ function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)
 
 /* ───────── plateforme officielle (export « restitution globale établissement ») ───────── */
 const normK=s=>OFF.nrm(s).replace(/[^a-z0-9]/g,'');
-async function importOfficial(r){
- await load();const by=new Map();STU.forEach(e=>{const k=normK(e.nom)+'|'+normK(e.prenom);(by.get(k)||by.set(k,[]).get(k)).push(e)});
+/* creer=true : les élèves du fichier absents de la liste sont créés localement (nom, prénom, classe) → utilisation possible sans MesAppsEPS Prof ni liste Pronote */
+async function importOfficial(r,creer){
+ await load();
+ if(creer){const have=new Set(STU.map(e=>normK(e.nom)+'|'+normK(e.prenom)+'|'+normK(e.classe)));let n=0;
+  for(const o of r.rows){const nom=(o.nom||'').trim(),pre=(o.prenom||'').trim();if(!nom&&!pre)continue;
+   const k=normK(nom)+'|'+normK(pre)+'|'+normK(o.classe);if(have.has(k))continue;
+   // un même élève déjà présent dans une autre classe n'est pas dupliqué
+   if(STU.some(e=>normK(e.nom)===normK(nom)&&normK(e.prenom)===normK(pre)&&!o.classe))continue;
+   await EPS.putEleve({nom:nom.toUpperCase(),prenom:pre,classe:(o.classe||'').trim()});have.add(k);n++}
+  await load();r.crees=n}
+ const by=new Map();STU.forEach(e=>{const k=normK(e.nom)+'|'+normK(e.prenom);(by.get(k)||by.set(k,[]).get(k)).push(e)});
  const date=r.date||SET.date;let ok=0,abs=0,none=[],skipped=0;
  for(const o of r.rows){let c=by.get(normK(o.nom)+'|'+normK(o.prenom))||[];if(c.length>1){const f2=c.filter(e=>normK(e.classe)===normK(o.classe));c=f2.length?f2:c}
   if(c.length!==1){none.push(`${o.nom} ${o.prenom}`.trim());continue}
@@ -351,7 +363,7 @@ async function importOfficial(r){
   if(p[K.pal]!=null)p[K.vma]=TA.vmaOf(p[K.pal]);
   p[K.ne]=ne.length?ne.join(';'):null;
   await patch(e,p,date,lvO);ok++}
- await load();return{ok,abs,none,skipped,date,total:r.rows.length,hasPerf:r.hasPerf}}
+ await load();return{ok,abs,none,skipped,date,total:r.rows.length,hasPerf:r.hasPerf,crees:r.crees||0}}
 /* export au format de la plateforme : performances + groupes de maîtrise (sixième) */
 async function exportOfficial(scope){
  const si=scopeInfo(scope);if(si.niv!=='6'){toast("Le format de la plateforme est défini pour la sixième : choisissez une classe ou le niveau sixième.");return}
