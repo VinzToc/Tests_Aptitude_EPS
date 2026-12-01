@@ -153,6 +153,7 @@ $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if
    if(!libre&&r.none.length&&confirm(`${r.none.length} élève(s) du fichier ne figurent pas dans la liste (ex. ${r.none.slice(0,3).join(', ')}).\n\nLes ajouter à l'application et importer leurs résultats ?\n\nOK = les ajouter · Annuler = les ignorer`))r=await importOfficial(off,true);
    if(r.date)SET.date=r.date;renderHome();
    let t=`✅ Export de la plateforme importé (mise à jour du ${frDate(r.date)}) : ${r.ok} élève(s) avec résultats, ${r.abs} absent(s)`+(r.crees?`, ${r.crees} élève(s) créé(s) d'après le fichier`:'')+(r.skipped?`, ${r.skipped} sans restitution`:'')+'.';
+   if(r.sexN)t+=` Sexe repris du fichier pour ${r.sexN} élève(s).`;
    if(!r.hasPerf)t+=' ⚠ Pas de feuille « _perf » : seuls les niveaux ont été repris (pas les performances).';
    if(r.none.length)t+=` ⚠ ${r.none.length} ligne(s) sans correspondance dans la liste : ${r.none.slice(0,6).join(', ')}${r.none.length>6?'…':''}.`;
    $('#msg').textContent='';say(t,!r.none.length)}
@@ -348,13 +349,13 @@ async function importOfficial(r,creer){
    const k=normK(nom)+'|'+normK(pre)+'|'+normK(o.classe);if(have.has(k))continue;
    // un même élève déjà présent dans une autre classe n'est pas dupliqué
    if(STU.some(e=>normK(e.nom)===normK(nom)&&normK(e.prenom)===normK(pre)&&!o.classe))continue;
-   await EPS.putEleve({nom:nom.toUpperCase(),prenom:pre,classe:(o.classe||'').trim()});have.add(k);n++}
+   await EPS.putEleve({nom:nom.toUpperCase(),prenom:pre,classe:(o.classe||'').trim(),sexe:TA.normSex(o.sexe)});have.add(k);n++}
   await load();r.crees=n}
  const by=new Map();STU.forEach(e=>{const k=normK(e.nom)+'|'+normK(e.prenom);(by.get(k)||by.set(k,[]).get(k)).push(e)});
- const date=r.date||SET.date;let ok=0,abs=0,none=[],skipped=0;
+ const date=r.date||SET.date;let ok=0,abs=0,none=[],skipped=0,sexN=0;
  for(const o of r.rows){let c=by.get(normK(o.nom)+'|'+normK(o.prenom))||[];if(c.length>1){const f2=c.filter(e=>normK(e.classe)===normK(o.classe));c=f2.length?f2:c}
   if(c.length!==1){none.push(`${o.nom} ${o.prenom}`.trim());continue}
-  const e=c[0],niv=nivOf(e.classe),vk=vkeys(niv),T=o.t,st=['pal','sau','vit'].map(t=>(T[t]||{}).st);
+  const e=c[0];{const sx=TA.normSex(o.sexe);if(sx&&!sexOf(e)){await setSexe(e,sx);sexN++}}const niv=nivOf(e.classe),vk=vkeys(niv),T=o.t,st=['pal','sau','vit'].map(t=>(T[t]||{}).st);
   if(st.every(x=>x==='pasRest'||x==null)&&!['pal','sau','vit'].some(t=>T[t]&&(T[t].val!=null||T[t].lv))){skipped++;continue}
   if(st.every(x=>x==='absent')){await patch(e,{[K.pres]:'Non',[K.src]:'Plateforme officielle'},date);abs++;continue}
   const p={[K.pres]:'Oui',[K.src]:'Plateforme officielle'},lvO={},ne=[];
@@ -363,13 +364,13 @@ async function importOfficial(r,creer){
   if(p[K.pal]!=null)p[K.vma]=TA.vmaOf(p[K.pal]);
   p[K.ne]=ne.length?ne.join(';'):null;
   await patch(e,p,date,lvO);ok++}
- await load();return{ok,abs,none,skipped,date,total:r.rows.length,hasPerf:r.hasPerf,crees:r.crees||0}}
+ await load();return{ok,abs,none,skipped,date,total:r.rows.length,hasPerf:r.hasPerf,crees:r.crees||0,sexN,hasSexe:r.rows.some(o=>TA.normSex(o.sexe))}}
 /* export au format de la plateforme : performances + groupes de maîtrise (sixième) */
 async function exportOfficial(scope){
  const si=scopeInfo(scope);if(si.niv!=='6'){toast("Le format de la plateforme est défini pour la sixième : choisissez une classe ou le niveau sixième.");return}
  const rows=[];si.classes.forEach(c=>roster(c).forEach(e=>{const ls=lignes(e),l=ls[ls.length-1];if(!l)return;
   const pal=pf(l[K.pal]),sau=pf(l[K.sau]),vit=pf(l[K6.vit]);
-  rows.push({classe:c,prenom:e.prenom||'',nom:(e.nom||'').toUpperCase(),pres:l[K.pres]==='Oui'?'Oui':'Non',pal,sau,vit,
+  rows.push({classe:c,prenom:e.prenom||'',nom:(e.nom||'').toUpperCase(),sexe:sexOf(e)==='F'?'F':sexOf(e)==='M'?'G':'',pres:l[K.pres]==='Oui'?'Oui':'Non',pal,sau,vit,
    lpal:pal!=null?TA.lvPalier(pal,'6'):null,lsau:sau!=null?TA.lvSaut(sau,'6'):null,lvit:vit!=null?TA.lvVitesse(vit,'6'):null,ne:String(l[K.ne]||'').split(';').filter(Boolean)})}));
  if(!rows.length){toast('Aucun résultat enregistré à exporter.');return}
  download(OFF.build(rows,{date:isoToday(),niv:'6'}),`Restitution_format_plateforme_${si.label}_${isoToday()}.xlsx`);toast('🏛 Fichier au format plateforme exporté')}

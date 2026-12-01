@@ -43,7 +43,7 @@ const flat=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 const nrm=s=>flat(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /* en-têtes : « Classe », « Prénom élève », « Nom élève », « Endurance (n° de palier) », « Saut en longueur (distance en cm) », « Vitesse (temps en s) » */
 function headerMap(row){const m={};(row||[]).forEach((h,i)=>{const t=nrm(h);if(!t)return;
- if(t.startsWith('classe'))m.classe=i;else if(t.startsWith('prenom'))m.prenom=i;else if(t.startsWith('nom'))m.nom=i;
+ if(t.startsWith('classe'))m.classe=i;else if(t==='sexe'||t.startsWith('sexe '))m.sexe=i;else if(t.startsWith('prenom'))m.prenom=i;else if(t.startsWith('nom'))m.nom=i;
  else if(t.startsWith('endurance'))m.pal=i;else if(t.startsWith('saut')||t.startsWith('force'))m.sau=i;else if(t.startsWith('vitesse'))m.vit=i});
  return(m.nom!=null&&m.prenom!=null&&m.pal!=null)?m:null}
 const dateOf=rows=>{for(const r of rows.slice(0,3))for(const c of(r||[])){const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(c||''));if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}return ''};
@@ -65,9 +65,9 @@ async function parse(buf){
   if(hm)found.push({name:s.name,hm,hi,rows:s.rows,perf:/_perf$/i.test(s.name)})}
  if(!found.length)return null;
  const perf=found.filter(f=>f.perf),lev=found.filter(f=>!f.perf),map=new Map();
- const get=(r,hm)=>({classe:flat(r[hm.classe]),prenom:flat(r[hm.prenom]),nom:flat(r[hm.nom])});
+ const get=(r,hm)=>({classe:flat(r[hm.classe]),sexe:hm.sexe!=null?flat(r[hm.sexe]):'',prenom:flat(r[hm.prenom]),nom:flat(r[hm.nom])});
  const put=(f,isPerf)=>{for(const r of f.rows.slice(f.hi+1)){if(!r||(!r[f.hm.nom]&&!r[f.hm.prenom]))continue;
-   const id=get(r,f.hm),k=nrm(id.classe)+'|'+nrm(id.nom)+'|'+nrm(id.prenom);let o=map.get(k);if(!o){o=Object.assign({},id,{t:{}});map.set(k,o)}
+   const id=get(r,f.hm),k=nrm(id.classe)+'|'+nrm(id.nom)+'|'+nrm(id.prenom);let o=map.get(k);if(!o){o=Object.assign({},id,{t:{}});map.set(k,o)}else if(!o.sexe&&id.sexe)o.sexe=id.sexe
    for(const t of['pal','sau','vit']){if(f.hm[t]==null)continue;const c=cellVal(r[f.hm[t]]),x=o.t[t]||(o.t[t]={});
     if(c.val!=null)x.val=c.val;if(c.st)x.st=c.st;if(c.lv&&!isPerf)x.lv=c.lv;else if(c.lv&&x.lv==null)x.lv=c.lv}}};
  perf.forEach(f=>put(f,true));lev.forEach(f=>put(f,false));
@@ -83,8 +83,8 @@ function build(rows,opt={}){
  const base={sz:10,border:true,wrap:1,v:'top'};
  const hdr=X.style({b:1,sz:10,color:'FFFFFF',fill:GREEN,wrap:1,border:true,v:'top'}),txt=X.style(base),num=X.style(Object.assign({},base,{h:'center'})),
   d2=X.style(Object.assign({},base,{h:'center',fmt:'0.00'})),f=k=>X.style(Object.assign({},base,{h:'center',fill:FILL[k]})),fn=(k,fmt)=>X.style(Object.assign({},base,{h:'center',fill:FILL[k],fmt}));
- const hd=['Classe\n \n','Prénom élève\n \n','Nom élève\n \n','Endurance (n° de palier)\n\n','Saut en longueur (distance en cm)\n\n','Vitesse (temps en s)\n\n',`Date de mise à jour : ${frD(opt.date)}`];
- const W=[10.6,17.6,28.1,31.7,42.3,27,48.3];
+ const hd=['Classe\n \n','Sexe','Prénom élève\n \n','Nom élève\n \n','Endurance (n° de palier)\n\n','Saut en longueur (distance en cm)\n\n','Vitesse (temps en s)\n\n',`Date de mise à jour : ${frD(opt.date)}`];
+ const W=[10.6,8,17.6,28.1,31.7,42.3,27,48.3];
  const sorted=rows.slice().sort((a,b)=>a.classe.localeCompare(b.classe,'fr',{numeric:true})||a.nom.localeCompare(b.nom,'fr')||a.prenom.localeCompare(b.prenom,'fr'));
  const T=['pal','sau','vit'],LB={R:'À besoins',J:'Fragile',V:'Satisfaisant'};
  const status=(r,t)=>r.pres==='Non'?'Absent':(r.ne||[]).includes(t)?'Non évalué':r.pres==null?'Pas de restitution':null;
@@ -104,9 +104,9 @@ function build(rows,opt={}){
  N.set(11,0,{v:'Fichier généré par TestAptPhys au format de la plateforme officielle. Données personnelles : usage strictement réservé au chef d\'établissement et à l\'équipe enseignante concernée (RGPD).',s:ti});
  // — feuilles élèves
  const mk=(name,perf)=>{const sh=X.addSheet(name,{widths:W,freeze:[0,1]});
-  hd.forEach((h,i)=>sh.set(0,i,{v:h,s:i<6?hdr:X.style({sz:10,b:1})}));
-  sorted.forEach((r,i)=>{const y=i+1;sh.set(y,0,{v:r.classe,s:txt});sh.set(y,1,{v:r.prenom,s:txt});sh.set(y,2,{v:r.nom,s:txt});
-   T.forEach((t,j)=>{const lv=r['l'+t],val=r[t],st=status(r,t),c=3+j;
+  hd.forEach((h,i)=>sh.set(0,i,{v:h,s:i<7?hdr:X.style({sz:10,b:1})}));
+  sorted.forEach((r,i)=>{const y=i+1;sh.set(y,0,{v:r.classe,s:txt});sh.set(y,1,{v:r.sexe||'',s:num});sh.set(y,2,{v:r.prenom,s:txt});sh.set(y,3,{v:r.nom,s:txt});
+   T.forEach((t,j)=>{const lv=r['l'+t],val=r[t],st=status(r,t),c=4+j;
     if(st)sh.set(y,c,{v:st,s:st==='Absent'?f('G'):txt});
     else if(perf)sh.set(y,c,val!=null?{v:val,s:lv?fn(lv,t==='vit'?'0.00':'0'):(t==='vit'?d2:num)}:{v:'Pas de restitution',s:txt});
     else sh.set(y,c,lv?{v:LB[lv],s:f(lv)}:{v:'Pas de restitution',s:txt})})})};
