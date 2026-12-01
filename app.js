@@ -389,6 +389,14 @@ async function wipe(){
  try{Object.keys(localStorage).filter(k=>k.startsWith('ta_draft_')).forEach(k=>localStorage.removeItem(k))}catch(e){}
  LL.stops={};await load();renderHome();toast('🗑 Données de l\'application supprimées')}
 $('#btnWipe').onclick=wipe;
+/* vidage complet : la base « MesAppsEPS » est partagée par toutes les applications ouvertes sur ce même site (même navigateur) */
+$('#btnWipeAll').onclick=async()=>{
+ if(LL.running){toast("Terminez d'abord l'épreuve Luc Léger en cours.");return}
+ const n=STU.length;
+ if(!confirm(`VIDER COMPLÈTEMENT la base de cet appareil ?\n\nSeront supprimés : la liste des élèves (${n}) et les données de TOUTES les applications MesAppsEPS utilisées dans ce navigateur (pas seulement celles de TestAptPhys).\n\nCette action est définitive : exportez d'abord vos sauvegardes.`))return;
+ if(!confirm('Dernière confirmation : tout supprimer, sans retour possible ?'))return;
+ try{await EPS.clear();Object.keys(localStorage).filter(k=>k.startsWith('ta_')).forEach(k=>localStorage.removeItem(k))}catch(e){msg('❌ '+e.message,false);return}
+ LL.stops={};SET.classe='';SET.niv={};SET.seuils={};await load();renderHome();toast('☢ Base vidée : élèves et données supprimés')};
 $('#savePortal').onclick=saveToPortal;
 
 /* ───────── démarrage ───────── */
