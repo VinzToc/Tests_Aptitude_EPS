@@ -22,9 +22,8 @@
 <section id="v-home" class="view act">
  <div class="card">
   <h2>👥 Élèves <span class="tag" id="stuInfo"></span></h2>
-  <div class="row"><button class="btn b" id="btnFetch">📥 Récupérer la liste depuis MesAppsEPS Prof</button><button class="btn g" id="btnPronote">📂 Importer une liste Pronote (.csv)</button></div>
-  <input id="proIn" type="file" accept=".csv,text/csv,.xlsx" multiple hidden>
-  <p class="hint">Sans le portail MesAppsEPS Prof : importez directement l'export Pronote de vos classes (.csv, plusieurs fichiers à la fois si besoin). Le sexe est repris pour les barèmes ; un nouvel import met les élèves à jour sans créer de doublons.</p>
+  <div class="row"><button class="btn b" id="btnFetch">↻ Actualiser la liste</button></div>
+  <p class="hint">La liste vient de MesAppsEPS Prof : pour la récupérer ou la mettre à jour, utilisez le bouton <b>👥 Import des élèves depuis MesAppsEPS</b> du bandeau, en haut de l'écran. Le sexe est repris pour les barèmes.</p>
   <div id="msg" class="msg"></div>
  </div>
 
@@ -150,5 +149,6 @@
 <script src="app.js"></script>
 <script src="analyse.js"></script>
 <script src="nouveautes.js" defer></script>
+<script src="portail-barre.js" data-pdc="prof" defer></script>
 <script src="footer.js" data-pdc="prof" defer></script>
 </body></html>

@@ -125,7 +125,7 @@ $('#allOn').onclick=async()=>{await Promise.all(roster().map(e=>patch(e,{[K.pres
 $('#allOff').onclick=async()=>{await Promise.all(roster().filter(e=>lig(e)).map(e=>patch(e,{[K.pres]:'Non'})));renderRoster();renderTestStatus()};
 
 /* import / récupération */
-$('#btnFetch').onclick=async()=>{await load();if(STU.length){renderHome();{const ns=STU.filter(e=>sexOf(e)).length;msg(`✅ ${STU.length} élèves récupérés depuis MesAppsEPS Prof (${classes().length} classes). Sexe reconnu pour ${ns} élève(s)`+(ns<STU.length?' – pour les autres, réimportez le CSV Pronote dans MesAppsEPS Prof (ou touchez ♀/♂ dans la liste).':'.'))}}else msg("Aucun élève dans MesAppsEPS Prof sur cet appareil : ouvrez d'abord MesAppsEPS Prof, ou utilisez « Importer un fichier de sauvegarde » en bas de page.",false)};
+$('#btnFetch').onclick=async()=>{await load();if(STU.length){renderHome();{const ns=STU.filter(e=>sexOf(e)).length;msg(`✅ ${STU.length} élèves récupérés depuis MesAppsEPS Prof (${classes().length} classes). Sexe reconnu pour ${ns} élève(s)`+(ns<STU.length?' – pour les autres, touchez ♀/♂ dans la liste).':'.'))}}else msg("Aucun élève dans MesAppsEPS Prof sur cet appareil : utilisez le bouton « 👥 Import des élèves depuis MesAppsEPS » du bandeau, en haut de l'écran.",false)};
 async function decodeText(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('windows-1252').decode(b)}}
 /* Le sexe n'est pas conservé par MesAppsEPS Prof : on le lit dans la colonne « Sexe » de l'export Pronote */
 async function importSexe(f){
@@ -161,11 +161,6 @@ $('#impIn').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if
    if(/\.csv$/i.test(f.name)){try{const s=await importSexe(f);await load();t+=` Sexe renseigné pour ${s.ok} élève(s).`}catch(e){}}
    $('#msg').textContent='';renderHome();say(t)}}catch(e){say('❌ '+e.message,false)}};
 /* import direct d'une ou plusieurs listes Pronote (.csv) : utilisation sans le portail MesAppsEPS Prof */
-$('#btnPronote').onclick=()=>$('#proIn').click();
-$('#proIn').onchange=async ev=>{const fs=[...ev.target.files];ev.target.value='';if(!fs.length)return;let add=0,upd=0,sx=0;const err=[];
- for(const f of fs){try{const r=await EPS.importFile(f);add+=r.add??0;upd+=r.upd??0;await load();if(/\.csv$/i.test(f.name)){try{sx+=(await importSexe(f)).ok}catch(e){}}}catch(e){err.push(f.name+' : '+e.message)}}
- await load();renderHome();
- msg(`${err.length?'⚠':'✅'} ${fs.length} fichier(s) importé(s) : ${add} élève(s) ajouté(s), ${upd} mis à jour${sx?`, sexe renseigné pour ${sx}`:''} · ${classes().length} classe(s) disponible(s).`+(err.length?' Erreurs : '+err.join(' ; '):''),!err.length)};
 $$('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
 
 /* ───────── Luc Léger ───────── */
